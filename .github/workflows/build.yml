@@ -13,17 +13,21 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Compile and package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path dist -Force
           $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-          & $csc /nologo /target:winexe /optimize+ /platform:anycpu /out:dist/TrayIconCleaner.exe src/TrayIconCleaner.cs
+          $source = Join-Path $PWD 'src\TrayIconCleaner.cs'
+          $output = Join-Path $PWD 'dist\TrayIconCleaner.exe'
+          if (!(Test-Path -LiteralPath $source -PathType Leaf)) { throw "Source file not found: $source" }
+          if (!(Test-Path -LiteralPath $csc -PathType Leaf)) { throw "Compiler not found: $csc" }
+          & $csc /nologo /target:winexe /optimize+ /platform:anycpu "/out:$output" "$source"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item scripts/Install.cmd,scripts/Uninstall.cmd,README.md,LICENSE dist/
           Compress-Archive -Path dist/* -DestinationPath TrayIconCleaner.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: TrayIconCleaner
           path: |
@@ -37,7 +41,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           name: TrayIconCleaner
           path: artifacts
